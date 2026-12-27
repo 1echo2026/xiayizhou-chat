@@ -22,6 +22,7 @@
 import argparse
 import json
 import os
+import socket
 import sys
 import time
 import urllib.error
@@ -58,6 +59,28 @@ def write_config(data):
         return False
 
 
+def lan_ips():
+    """列出本机在局域网里的 IPv4 地址，方便手机访问。"""
+    ips = []
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(0.4)
+        s.connect(("223.5.5.5", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        if ip and not ip.startswith("127."):
+            ips.append(ip)
+    except Exception:
+        pass
+    try:
+        for ip in socket.gethostbyname_ex(socket.gethostname())[2]:
+            if not ip.startswith("127.") and ip not in ips:
+                ips.append(ip)
+    except Exception:
+        pass
+    return ips
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT, **kwargs)
@@ -84,6 +107,15 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
+        if path == "/health":
+            body = b'{"ok":true}'
+            self.send_response(200)
+            self._cors()
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if path == "/api/config":
             cfg = read_config()
             body = json.dumps({
@@ -135,9 +167,25 @@ class Handler(SimpleHTTPRequestHandler):
             self.wfile.write(body)
             return
 
-        if not self.path.startswith("/proxy/chat"):
+        if not (self.path.startswith("/proxy/chat")
+                or self.path.startswith("/v1/chat/completions")
+                or self.path.startswith("/chat/completions")):
             self.send_error(404, "not found")
             return
+
+        # 部署到公网时用 ACCESS_TOKEN 设访问密码
+        expect = os.environ.get("ACCESS_TOKEN", "").strip()
+        if expect:
+            got = (self.headers.get("Authorization") or "").replace("Bearer", "").strip()
+            if got != expect:
+                body = json.dumps({"error": {"message": "unauthorized"}}).encode("utf-8")
+                self.send_response(401)
+                self._cors()
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
         length = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(length) if length else b"{}"
         try:
@@ -241,7 +289,8 @@ class Handler(SimpleHTTPRequestHandler):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--port", type=int, default=8124)
+    ap.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8124")))
+    ap.add_argument("--host", default="0.0.0.0", help="监听地址，0.0.0.0 表示局域网内的手机也能访问")
     ap.add_argument("--base", default=None, help="上游接口，例如 https://api.deepseek.com/v1")
     ap.add_argument("--key", default=None, help="API Key，也可用环境变量 API_KEY")
     ap.add_argument("--model", default=None, help="仅用于提示，真正模型由页面设置决定")
@@ -273,14 +322,19 @@ def main():
     mode = "MOCK（模拟流式）" if CFG["mock"] else "转发到 " + CFG["base"]
     print("=" * 54)
     print(" 夏以昼聊天页")
-    print(" 打开： http://127.0.0.1:%d/index.html" % args.port)
+    print(" 本机： http://127.0.0.1:%d/index.html" % args.port)
+    if args.host == "0.0.0.0":
+        for ip in lan_ips():
+            print(" 手机： http://%s:%d/index.html   （连同一个 Wi-Fi）" % (ip, args.port))
     print(" 代理： /proxy/chat  ->  " + mode)
     print(" 配置： " + CONFIG_PATH)
     if CFG["mock"]:
         print(" 提示： 还没配 key，当前是模拟流式。设置里填一次就会存进 config.json")
+    if args.host == "0.0.0.0":
+        print(" 提醒： 同一网络下的人也能打开这个地址，用完关掉即可")
     print("=" * 54)
 
-    srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    srv = ThreadingHTTPServer((args.host, args.port), Handler)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
