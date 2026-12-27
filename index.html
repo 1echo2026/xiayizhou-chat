@@ -1256,6 +1256,7 @@
   }
 
   function save(){
+    state.savedAt = Date.now();
     saveServerConfig();
     try{
       localStorage.setItem(KEY, JSON.stringify(state));
@@ -1269,6 +1270,104 @@
         toast('本地空间不够，最旧的几张图被清掉了');
       }catch(e2){}
     }
+    scheduleSync();
+  }
+
+  /* =========================================================
+     云同步：把记忆存进 Gitee 私有代码片段
+     ========================================================= */
+  const SYNC_TOK_KEY = 'xyz_gitee_token';
+  const SYNC_GID_KEY = 'xyz_gitee_gist';
+  const SYNC_DESC = 'xyz-chat-state';
+  let syncTimer = null;
+  let syncBusy = false;
+
+  function syncToken(){
+    try{ return localStorage.getItem(SYNC_TOK_KEY) || ''; }catch(e){ return ''; }
+  }
+  function setSyncToken(t){
+    try{
+      if(t) localStorage.setItem(SYNC_TOK_KEY, t);
+      else localStorage.removeItem(SYNC_TOK_KEY);
+    }catch(e){}
+  }
+
+  function syncPayload(){
+    const copy = JSON.parse(JSON.stringify(state));
+    if(copy.settings){
+      delete copy.settings.apiKey;
+      delete copy.settings.baseUrl;
+    }
+    return { savedAt: state.savedAt || Date.now(), state: copy };
+  }
+
+  function scheduleSync(){
+    if(!syncToken()) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function(){ giteePush().catch(function(){}); }, 4000);
+  }
+
+  async function giteeFind(tok){
+    const r = await fetch('https://gitee.com/api/v5/gists?access_token=' + encodeURIComponent(tok) + '&per_page=100');
+    if(!r.ok) throw new Error('Gitee 返回 ' + r.status + '（令牌权限或网络问题）');
+    const arr = await r.json();
+    const hit = (arr || []).filter(function(g){ return g.description === SYNC_DESC; })[0];
+    return hit ? hit.id : '';
+  }
+
+  async function giteePush(){
+    const tok = syncToken();
+    if(!tok || syncBusy) return;
+    syncBusy = true;
+    try{
+      let id = localStorage.getItem(SYNC_GID_KEY) || '';
+      if(!id) id = await giteeFind(tok);
+      const payload = {
+        access_token: tok,
+        description: SYNC_DESC,
+        public: false,
+        files: { 'xyz-chat-state.json': { content: JSON.stringify(syncPayload()) } }
+      };
+      const opts = {
+        method: id ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      };
+      const url = id ? ('https://gitee.com/api/v5/gists/' + id) : 'https://gitee.com/api/v5/gists';
+      const r = await fetch(url, opts);
+      if(!r.ok) throw new Error('推送失败 ' + r.status);
+      const g = await r.json();
+      if(g && g.id) localStorage.setItem(SYNC_GID_KEY, g.id);
+    }finally{
+      syncBusy = false;
+    }
+  }
+
+  async function giteePull(){
+    const tok = syncToken();
+    if(!tok) return false;
+    let id = localStorage.getItem(SYNC_GID_KEY) || '';
+    if(!id) id = await giteeFind(tok);
+    if(!id) return false;
+    localStorage.setItem(SYNC_GID_KEY, id);
+    const r = await fetch('https://gitee.com/api/v5/gists/' + id + '?access_token=' + encodeURIComponent(tok));
+    if(!r.ok) return false;
+    const g = await r.json();
+    const files = g.files || {};
+    const f = files['xyz-chat-state.json'] || files[Object.keys(files)[0]];
+    if(!f || !f.content) return false;
+    let data = null;
+    try{ data = JSON.parse(f.content); }catch(e){ return false; }
+    if(!data || !data.state || !Array.isArray(data.state.msgs)) return false;
+    if((data.savedAt || 0) <= (state.savedAt || 0)) return false;
+
+    const next = data.state;
+    ['msgs', 'memory', 'warmth', 'level', 'explicit', 'plan', 'touch'].forEach(function(k){
+      if(next[k] !== undefined) state[k] = next[k];
+    });
+    state.savedAt = data.savedAt;
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+    return true;
   }
 
   /* =========================================================
@@ -3077,6 +3176,11 @@
       '<div class="stack"><span class="k">API Key</span><input class="txt" id="inKey" type="password" value="' + esc(s.apiKey) + '" placeholder="走本地代理时可留空"></div>' +
       '<div class="stack"><span class="k">模型</span><input class="txt" id="inModel" value="' + esc(s.model) + '" placeholder="deepseek-chat"></div>' +
       '<div class="stack"><button class="testbtn" id="btnTest">测试连接</button></div>' +
+      '<div class="stack"><span class="k">云同步 · Gitee 令牌</span>' +
+        '<input class="txt" id="inSync" type="password" value="' + esc(syncToken()) + '" placeholder="填一次，换设备也记得你">' +
+        '<div class="note">在 <b>gitee.com → 设置 → 私人令牌</b> 生成，只勾 <b>gists</b> 权限。对话存在你自己的私有代码片段里，不经过第三方。</div>' +
+      '</div>' +
+      '<div class="stack"><button class="testbtn" id="btnSyncNow">立即同步</button></div>' +
       '<div class="row"><div class="k">升级速度<div class="sub">慢一点，拉扯更久</div></div>' +
         '<div class="seg" id="segSpeed">' +
           '<button data-v="slow" class="' + (s.speed==='slow'?'on':'') + '">慢火</button>' +
@@ -3147,6 +3251,34 @@
 
     const btnTest = document.getElementById('btnTest');
     if(btnTest) btnTest.addEventListener('click', testConn);
+
+    const inSync = document.getElementById('inSync');
+    if(inSync){
+      inSync.addEventListener('change', function(){
+        setSyncToken(inSync.value.trim());
+        toast(syncToken() ? '已记住，之后自动同步' : '已清除云同步');
+      });
+    }
+    const btnSyncNow = document.getElementById('btnSyncNow');
+    if(btnSyncNow) btnSyncNow.addEventListener('click', async function(){
+      if(!syncToken()){ toast('先填 Gitee 令牌'); return; }
+      const old = btnSyncNow.textContent;
+      btnSyncNow.textContent = '同步中…';
+      try{
+        const pulled = await giteePull();
+        if(pulled){
+          toast('已从云端恢复');
+          setTimeout(function(){ location.reload(); }, 900);
+        }else{
+          await giteePush();
+          toast('已上传到云端');
+        }
+      }catch(err){
+        toast('同步失败：' + (err && err.message ? err.message : '未知'));
+      }finally{
+        btnSyncNow.textContent = old;
+      }
+    });
 
     const bind = (id, key, transform) => {
       const el = document.getElementById(id);
@@ -3396,6 +3528,17 @@
     autoResize();
     refreshSend();
     loadServerConfig();
+
+    // 启动时先看看云端有没有更新的记忆
+    if(syncToken() && !sessionStorage.getItem('xyz_pulled')){
+      sessionStorage.setItem('xyz_pulled', '1');
+      giteePull().then(function(ok){
+        if(ok){
+          toast('已从云端恢复记忆');
+          setTimeout(function(){ location.reload(); }, 900);
+        }
+      }).catch(function(){});
+    }
 
     if(state.settings.engine !== 'api' && !sessionStorage.getItem('hint_local')){
       sessionStorage.setItem('hint_local', '1');
