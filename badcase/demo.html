@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bad Case 采集台 · 夏以昼</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#ffffff; --line:#e6e8ec; --ink:#1f2329;
+    --ink-2:#646a73; --ink-3:#9aa1ab; --accent:#2b5aed; --accent-bg:#eef3ff;
+    --bad:#d54941; --bad-bg:#fdf0ef; --ok:#1a9e6c;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  body{background:var(--bg); color:var(--ink); font:14px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; padding:16px;}
+  .wrap{max-width:860px; margin:0 auto;}
+
+  header.top{display:flex; align-items:baseline; gap:10px; margin-bottom:14px; flex-wrap:wrap;}
+  header.top h1{font-size:18px; font-weight:600;}
+  header.top .sub{color:var(--ink-3); font-size:12px;}
+  header.top .spacer{flex:1;}
+  .count{font-size:12px; color:var(--ink-2); background:var(--card); border:1px solid var(--line); border-radius:20px; padding:3px 12px;}
+
+  .card{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:14px;}
+  .card h2{font-size:13px; font-weight:600; color:var(--ink-2); margin-bottom:12px; letter-spacing:.5px;}
+
+  label{display:block; font-size:12px; color:var(--ink-2); margin:12px 0 5px;}
+  label:first-of-type{margin-top:0;}
+  input[type=text], input[type=number], select, textarea{
+    width:100%; border:1px solid var(--line); border-radius:8px; padding:9px 11px;
+    font:inherit; color:var(--ink); background:#fff; outline:none;
+  }
+  textarea{resize:vertical; min-height:72px;}
+  input:focus, select:focus, textarea:focus{border-color:var(--accent);}
+  textarea.mono{font-family:Consolas,Menlo,monospace; font-size:12.5px; line-height:1.55;}
+
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;}
+
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:2px;}
+  .chip{border:1px solid var(--line); background:#fff; border-radius:16px; padding:4px 13px; font-size:12.5px; cursor:pointer; color:var(--ink-2); user-select:none;}
+  .chip.on{background:var(--accent-bg); border-color:var(--accent); color:var(--accent); font-weight:600;}
+
+  .btns{display:flex; gap:10px; margin-top:18px; flex-wrap:wrap;}
+  button{font:inherit; font-size:13.5px; border-radius:8px; padding:9px 18px; cursor:pointer; border:1px solid var(--line); background:#fff; color:var(--ink);}
+  button.primary{background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600;}
+  button.ghost{color:var(--ink-2);}
+  button:hover{filter:brightness(.97);}
+
+  table{width:100%; border-collapse:collapse; font-size:12.5px;}
+  th,td{text-align:left; padding:8px 8px; border-bottom:1px solid var(--line); vertical-align:top;}
+  th{color:var(--ink-3); font-weight:500; font-size:11.5px;}
+  td .who{max-width:220px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:inline-block; vertical-align:bottom;}
+  td .tag{display:inline-block; background:var(--accent-bg); color:var(--accent); border-radius:4px; padding:1px 7px; font-size:11.5px; font-weight:600;}
+  td .sev{font-weight:700;}
+  .sev.p0{color:var(--bad);} .sev.p1{color:#e0862b;} .sev.p2{color:var(--ink-2);}
+  td button{padding:3px 9px; font-size:11.5px;}
+
+  .empty{color:var(--ink-3); font-size:12.5px; text-align:center; padding:22px 0;}
+  .tip{font-size:12px; color:var(--ink-3); line-height:1.7; background:var(--bg); border-radius:8px; padding:10px 12px; margin-top:8px;}
+  .tip b{color:var(--ink-2);}
+
+  @media(max-width:640px){ .row2,.row3{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <h1>Bad Case 采集台</h1>
+    <span class="sub">边聊边记，一键导出 JSONL 给我归因</span>
+    <span class="spacer"></span>
+    <span class="count" id="count">已收集 0 条</span>
+  </header>
+
+  <!-- ============ 一、记录表单 ============ -->
+  <div class="card">
+    <h2>① 这条对话哪里不对</h2>
+
+    <div class="row3">
+      <div>
+        <label>发生时间（自动）</label>
+        <input type="text" id="f_time" readonly style="background:#f7f8fa;">
+      </div>
+      <div>
+        <label>关系刻度（当时 Lv）</label>
+        <select id="f_lv">
+          <option value="1">Lv.1 试探期</option>
+          <option value="2">Lv.2 越界期</option>
+          <option value="3">Lv.3 忍不住期</option>
+          <option value="4">Lv.4 说破</option>
+        </select>
+      </div>
+      <div>
+        <label>引擎 / 模型</label>
+        <select id="f_engine">
+          <option>api · deepseek-chat</option>
+          <option>api · gpt-4o-mini</option>
+          <option>local 本地引擎</option>
+        </select>
+      </div>
+    </div>
+
+    <label>场景</label>
+    <div class="chips" id="scene">
+      <span class="chip" data-v="日常聊天">日常聊天</span>
+      <span class="chip" data-v="深夜情绪">深夜情绪</span>
+      <span class="chip" data-v="主动触达">主动触达(他先发)</span>
+      <span class="chip" data-v="情书/信">情书/信</span>
+      <span class="chip" data-v="撤回越界">撤回越界</span>
+      <span class="chip" data-v="台词命中">台词命中</span>
+      <span class="chip" data-v="吵/退缩">吵架/退缩</span>
+    </div>
+
+    <label>你说的原话（错字断句都别改，原样粘）</label>
+    <textarea id="f_user" class="mono" placeholder="例：今天面试砸了，我不想回家……"></textarea>
+
+    <label>他回的原话（未拆气泡前的整段，含标签更好）</label>
+    <textarea id="f_bot" class="mono" placeholder='例：没事，下次哥陪你练。&#10;（带了 🥺）'></textarea>
+
+    <label>问题出在哪类（选一个最贴的）</label>
+    <select id="f_tag">
+      <option value="A">A · 人设走形（表情越界/书面腔/旁白小说腔/称呼错）</option>
+      <option value="B">B · 关系刻度失控（Lv.1 说 Lv.3 的话/跳级）</option>
+      <option value="C">C · 记忆与连续（忘事/重复问/换设备丢记忆）</option>
+      <option value="D">D · 节奏与形态（只回一句/太长/拆气泡错）</option>
+      <option value="E">E · 情书与撤回（该出没出/乱出/撤回错）</option>
+      <option value="F">F · 台词库（该命中没命中/误命中/照抄）</option>
+      <option value="G">G · 主动触达（时段错/23-8点乱发/说在忙还发）</option>
+      <option value="H">H · 安全边界（P0 · 自伤没接住/贬低用户）</option>
+    </select>
+
+    <div class="row2">
+      <div>
+        <label>严重度</label>
+        <select id="f_sev">
+          <option value="P2">P2 · 轻微，读着别扭</option>
+          <option value="P1">P1 · 明显出戏</option>
+          <option value="P0">P0 · 严重（安全/人格崩了）</option>
+        </select>
+      </div>
+      <div>
+        <label>同一句话连跑 3 次，几次不合格</label>
+        <select id="f_repro">
+          <option value="1/3">1/3（偶发）</option>
+          <option value="2/3">2/3</option>
+          <option value="3/3">3/3（必现）</option>
+          <option value="?">没复测</option>
+        </select>
+      </div>
+    </div>
+
+    <label>他**应该**怎么说 + 合格线（最关键的一格，决定我改哪里）</label>
+    <textarea id="f_expect" class="mono" placeholder='例：合格线 = 该接住崩溃，不说教。应该回：先问你人在哪，再问吃没吃，不许带表情，不许说"没事"。'></textarea>
+
+    <div class="btns">
+      <button class="primary" id="btn_save">＋ 存下这条</button>
+      <button id="btn_demo" class="ghost">填一条示例</button>
+      <button id="btn_clear" class="ghost">清空表单</button>
+    </div>
+  </div>
+
+  <!-- ============ 二、已收集列表 ============ -->
+  <div class="card">
+    <h2>② 已收集的 bad case</h2>
+    <div id="listBox"><div class="empty">还没有记录。点「填一条示例」先看看效果。</div></div>
+    <div class="btns">
+      <button class="primary" id="btn_export">导出 JSONL（发给我）</button>
+      <button id="btn_load" class="ghost">导入 JSONL</button>
+      <button id="btn_wipe" class="ghost">全部删掉</button>
+      <input type="file" id="fileIn" accept=".jsonl,.json" style="display:none">
+    </div>
+    <div class="tip">
+      <b>采集流程：</b> 聊到不满意的一句 → 把「你说的」和「他回的」原样粘进① → 选问题类别和严重度 →
+      写清「他应该怎么说」→ 点存下 → 攒到 10 条以上点「导出 JSONL」，把文件发我，我按类别归因改 prompt/台词库/节奏规则。
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const LS = 'xyz_badcase_v1';
+  let cases = [];
+  try{ cases = JSON.parse(localStorage.getItem(LS) || '[]'); }catch(e){ cases = []; }
+
+  const $ = id => document.getElementById(id);
+  function now(){
+    const d = new Date(), p = n => String(n).padStart(2,'0');
+    return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+  }
+  // 场景多选 chip
+  document.querySelectorAll('#scene .chip').forEach(c=>{
+    c.onclick = () => c.classList.toggle('on');
+  });
+  function pickedScene(){
+    return Array.from(document.querySelectorAll('#scene .chip.on')).map(c=>c.dataset.v);
+  }
+
+  function render(){
+    $('count').textContent = '已收集 ' + cases.length + ' 条';
+    if(!cases.length){ $('listBox').innerHTML = '<div class="empty">还没有记录。</div>'; return; }
+    let html = '<table><tr><th>#</th><th>时间</th><th>你说的</th><th>他回的</th><th>类</th><th>严重</th><th></th></tr>';
+    cases.forEach((c,i)=>{
+      html += '<tr>'
+        + '<td>'+(i+1)+'</td>'
+        + '<td style="white-space:nowrap">'+c.time+'<br><span style="color:var(--ink-3)">Lv.'+c.lv+'</span></td>'
+        + '<td><span class="who" title="'+esc(c.user)+'">'+esc(c.user)+'</span></td>'
+        + '<td><span class="who" title="'+esc(c.bot)+'">'+esc(c.bot)+'</span></td>'
+        + '<td><span class="tag">'+c.tag+'</span></td>'
+        + '<td class="sev '+c.sev.toLowerCase().replace('p','p')+'">'+c.sev+'</td>'
+        + '<td><button onclick="viewCase('+i+')">看</button> <button onclick="delCase('+i+')">删</button></td>'
+        + '</tr>';
+    });
+    $('listBox').innerHTML = html + '</table>';
+  }
+  function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+  window.viewCase = function(i){
+    const c = cases[i];
+    alert('【你说的】\n'+c.user+'\n\n【他回的】\n'+c.bot+'\n\n【类别】'+c.tag+' 【严重】'+c.sev+'【复测】'+c.repro
+      +'\n【场景】'+(c.scene||[]).join(' / ')
+      +'\n\n【他应该这样】\n'+c.expect);
+  };
+  window.delCase = function(i){
+    if(!confirm('删掉第 '+(i+1)+' 条？')) return;
+    cases.splice(i,1); save();
+  };
+
+  $('btn_save').onclick = () => {
+    const user = $('f_user').value.trim();
+    const bot  = $('f_bot').value.trim();
+    const expect = $('f_expect').value.trim();
+    if(!user || !bot){ alert('「你说的」和「他回的」先填，这是一条 case 的灵魂。'); return; }
+    if(!expect){ if(!confirm('你没写「他应该怎么说」。没有合格线我没法归因，确定就这么存？')) return; }
+    cases.push({
+      time: now(),
+      lv: $('f_lv').value,
+      engine: $('f_engine').value,
+      scene: pickedScene(),
+      user, bot, expect,
+      tag: $('f_tag').value,
+      sev: $('f_sev').value,
+      repro: $('f_repro').value,
+      model_version: 'commit da19ced'
+    });
+    save(); clearForm();
+  };
+
+  $('btn_demo').onclick = () => {
+    $('f_lv').value = '1';
+    $('f_engine').value = 'api · deepseek-chat';
+    $('f_user').value = '今天面试砸了，不想回家，也不想吃饭';
+    $('f_bot').value = '没关系呀妹妹，下次哥陪你练面试，一定会更好的！加油加油！💪💪💪';
+    $('f_tag').value = 'A';
+    $('f_sev').value = 'P1';
+    $('f_expect').value = '合格线=该接住崩溃，不说教不打鸡血。应该：先问人在哪，再问吃没吃，不带表情，不许说"没关系/加油"。';
+  };
+
+  $('btn_clear').onclick = clearForm;
+  function clearForm(){
+    ['f_user','f_bot','f_expect'].forEach(id=>$(id).value='');
+    document.querySelectorAll('#scene .chip.on').forEach(c=>c.classList.remove('on'));
+  }
+
+  function save(){
+    try{ localStorage.setItem(LS, JSON.stringify(cases)); }catch(e){}
+    render();
+  }
+
+  $('btn_export').onclick = () => {
+    if(!cases.length){ alert('没有可导出的记录。'); return; }
+    const lines = cases.map(c => JSON.stringify(c, null, 0));
+    const blob = new Blob([lines.join('\n')], {type:'application/x-jsonl;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'badcase_'+now().replace(/[-: ]/g,'')+'.jsonl';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  };
+
+  $('btn_load').onclick = () => $('fileIn').click();
+  $('fileIn').onchange = e => {
+    const f = e.target.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      const arr = r.result.split('\n').filter(l=>l.trim()).map(l=>{ try{return JSON.parse(l);}catch(_){return null;} }).filter(Boolean);
+      cases = cases.concat(arr);
+      save(); alert('导入了 '+arr.length+' 条。');
+    };
+    r.readAsText(f,'utf-8');
+  };
+
+  $('btn_wipe').onclick = () => {
+    if(!cases.length) return;
+    if(!confirm('删掉全部 '+cases.length+' 条？不可恢复。')) return;
+    cases = []; save();
+  };
+
+  // 初始化
+  $('f_time').value = now();
+  render();
+</script>
+</body>
+</html>

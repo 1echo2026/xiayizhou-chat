@@ -115,7 +115,7 @@
   .nav-title .s.typing{ color:#7C9FCB; }
 
   .nav-more{
-    margin-left: auto;
+    margin-left: 2px;
     width: 34px; height: 34px;
     display:flex; align-items:center; justify-content:center;
     cursor: pointer; border-radius: 8px;
@@ -124,6 +124,17 @@
   }
   .nav-more:hover{ background: rgba(0,0,0,.05); }
   .nav-more svg{ width: 19px; height: 5px; }
+
+  .nav-pick{
+    margin-left: auto;
+    font-size: 12px; color: #576B95;
+    padding: 5px 10px; border-radius: 999px;
+    border: .5px solid rgba(87,107,149,.35);
+    cursor: pointer; user-select: none;
+    transition: background .18s, color .18s;
+  }
+  .nav-pick:hover{ background: rgba(87,107,149,.08); }
+  .nav-pick.on{ background:#07C160; border-color:#07C160; color:#fff; }
 
   /* ---------- 聊天区 ---------- */
   .chat{
@@ -850,6 +861,81 @@
     .sheet{ max-width: none; }
     .bubble{ max-width: 76%; }
   }
+  /* ---------- 多选对话 ---------- */
+  .chat.picking .msg{ cursor:pointer; }
+  .chat.picking .msg .bubble{ transition: box-shadow .15s; }
+  .chat.picking .msg.on .bubble{ box-shadow: 0 0 0 2px rgba(7,193,96,.55); }
+  .pickdot{
+    flex:0 0 auto; width:20px; height:20px; border-radius:50%; border:1.5px solid #C6CBD2;
+    background:#fff; margin-top:7px; display:flex; align-items:center; justify-content:center;
+    font-size:12px; color:#fff; line-height:1;
+  }
+  .msg.on .pickdot{ background:#07C160; border-color:#07C160; }
+  .pickbar{
+    position:absolute; left:50%; bottom:78px; transform:translate(-50%, 12px);
+    display:flex; align-items:center; gap:10px; background:#fff; border-radius:12px;
+    padding:9px 12px; box-shadow:0 8px 26px rgba(0,0,0,.16); z-index:45;
+    font-size:13px; color:#191919; opacity:0; pointer-events:none; transition:all .2s;
+  }
+  .pickbar.show{ opacity:1; transform:translate(-50%,0); pointer-events:auto; }
+  .pickbar .pb-btn{
+    border:0; background:#F2F3F5; border-radius:7px; padding:7px 12px;
+    font:inherit; font-size:13px; color:#333; cursor:pointer;
+  }
+  .pickbar .pb-btn.main{ background:#07C160; color:#fff; font-weight:600; }
+
+  /* ---------- Bad Case 采集 ---------- */
+  .bc-field{ margin-bottom: 15px; }
+  .bc-label{
+    display:flex; align-items:center; justify-content:space-between;
+    font-size: 12px; color:#9A9A9A; margin-bottom: 6px;
+  }
+  .bc-origin{
+    background:#F7F8FA; border:.5px solid var(--wx-line); border-radius: 8px;
+    padding: 10px 12px; font-size: 13.5px; line-height: 1.72; color:#4A4A4A;
+    white-space: pre-wrap; word-break: break-word; max-height: 132px; overflow-y: auto;
+  }
+  .bc-ta{
+    width:100%; border:.5px solid #DCDCDC; border-radius: 8px; background:#fff;
+    padding: 10px 12px; font: inherit; font-size: 14px; line-height: 1.7; color:#191919;
+    resize: vertical; min-height: 92px; outline: none;
+  }
+  .bc-ta:focus{ border-color:#9DB0CC; }
+  .bc-row{ display:flex; gap: 8px; }
+  .bc-sel{
+    flex:1; border:.5px solid #DCDCDC; border-radius: 8px; background:#fff;
+    padding: 9px 10px; font: inherit; font-size: 13px; color:#191919; outline:none;
+  }
+  .bc-why{
+    font-size: 11.5px; color:#8A8A8A; line-height: 1.75; margin-top: 8px;
+    background:#FAFAFA; border-radius: 6px; padding: 8px 10px;
+  }
+  .bc-acts{ display:flex; gap: 10px; margin-top: 4px; }
+  .bc-btn{
+    flex:1; border:.5px solid #DCDCDC; background:#fff; border-radius: 8px;
+    padding: 11px; font: inherit; font-size: 14px; color:#191919; cursor: pointer;
+    transition: background .15s;
+  }
+  .bc-btn:hover{ background:#F7F7F7; }
+  .bc-btn.main{ background:#07C160; border-color:#07C160; color:#fff; font-weight: 600; }
+  .bc-btn.main:hover{ background:#06AD56; }
+  .bc-stat{ font-size: 12px; color:#9A9A9A; padding: 4px 0 10px; }
+  .bc-item{
+    padding: 12px 2px; border-bottom:.5px solid var(--wx-line); cursor: pointer;
+  }
+  .bc-item:last-child{ border-bottom: 0; }
+  .bc-item .t{ display:flex; align-items:center; gap: 8px; font-size: 11.5px; color:#9A9A9A; }
+  .bc-item .x{
+    font-size: 13.5px; color:#191919; line-height: 1.6; margin-top: 5px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .bc-tag{
+    font-size: 11px; font-weight: 600; color:#576B95; background:#EEF2F9;
+    border-radius: 3px; padding: 1px 6px;
+  }
+  .bc-tag.p0{ color:#C0392B; background:#FDF0EF; }
+  .bc-empty{ font-size: 13px; color:#9A9A9A; line-height: 1.9; padding: 26px 0; text-align: center; }
+
   @media (prefers-reduced-motion: reduce){
     *{ animation-duration: .001ms !important; transition-duration: .001ms !important; }
   }
@@ -882,6 +968,7 @@
         <div class="n">夏以昼</div>
         <div class="s" id="navSub">Lv.1 · 试探期</div>
       </div>
+      <div class="nav-pick" id="btnPickMode" title="多选对话">多选</div>
       <div class="nav-more" id="btnMore" title="更多">
         <svg viewBox="0 0 19 5" fill="currentColor"><circle cx="2.5" cy="2.5" r="1.6"/><circle cx="9.5" cy="2.5" r="1.6"/><circle cx="16.5" cy="2.5" r="1.6"/></svg>
       </div>
@@ -963,6 +1050,10 @@
             <div class="sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 8.4h8.4M17.6 8.4H20M4 15.6h2.6M12.4 15.6H20"/><circle cx="15.2" cy="8.4" r="2.2"/><circle cx="10" cy="15.6" r="2.2"/></svg></div>
             <span>设置</span>
           </button>
+          <button class="more-item" data-act="badcase">
+            <div class="sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l7.4 3.2v5.1c0 4.2-3 7.6-7.4 8.5-4.4-.9-7.4-4.3-7.4-8.5V6.8z"/><path d="M12 8.4v4.2M12 15.6v.1"/></svg></div>
+            <span>Bad Case</span>
+          </button>
           <button class="more-item" data-act="export">
             <div class="sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.8v10.4"/><path d="M8.2 10.4L12 14.2l3.8-3.8"/><path d="M4.8 17.2v1.4a1.6 1.6 0 001.6 1.6h11.2a1.6 1.6 0 001.6-1.6v-1.4"/></svg></div>
             <span>导出记录</span>
@@ -988,10 +1079,17 @@
     </div>
 
     <div class="toast" id="toast"></div>
+    <div class="pickbar" id="pickbar">
+      <span id="pickCount">已选 0 条</span>
+      <button class="pb-btn" id="pickCancel">取消</button>
+      <button class="pb-btn main" id="pickDone">标记</button>
+    </div>
     <div class="ctxmenu" id="ctxmenu">
       <button data-a="quote">引用</button>
       <button data-a="copy">复制</button>
       <button data-a="recall">撤回</button>
+      <button data-a="badcase">标记 bad case</button>
+      <button data-a="pick">多选对话</button>
     </div>
     <div class="lightbox" id="lightbox"><img id="lightboxImg" alt=""></div>
   </div>
@@ -1783,19 +1881,22 @@
 
   function showCtx(row, x, y){
     ctxUid = row.dataset.uid;
+    if(!ctxUid) return;
     const menu = $('ctxmenu');
     const isMe = row.dataset.from === 'me';
     const isText = !row.dataset.type || row.dataset.type === 'text';
     const cBtn = menu.querySelector('[data-a="copy"]');
     const rBtn = menu.querySelector('[data-a="recall"]');
+    const bBtn = menu.querySelector('[data-a="badcase"]');
     cBtn.disabled = !isText;
     rBtn.disabled = !isMe;
+    bBtn.disabled = isMe;
     menu.classList.add('show');
     const ph = $('phone').getBoundingClientRect();
     let left = x - ph.left;
     let top = y - ph.top;
     left = Math.max(8, Math.min(left, ph.width - 108));
-    top = Math.max(8, Math.min(top, ph.height - 140));
+    top = Math.max(8, Math.min(top, ph.height - 186));
     menu.style.left = left + 'px';
     menu.style.top = top + 'px';
   }
@@ -1809,6 +1910,7 @@
   let lpMoved = false;
 
   chatEl.addEventListener('pointerdown', (e) => {
+    if(picking) return;
     const row = e.target.closest ? e.target.closest('.msg') : null;
     hideCtx();
     if(!row) return;
@@ -1822,7 +1924,17 @@
   chatEl.addEventListener('pointercancel', () => clearTimeout(lpTimer));
   chatEl.addEventListener('scroll', hideCtx);
 
+  chatEl.addEventListener('click', (e) => {
+    if(!picking) return;
+    const row = e.target.closest ? e.target.closest('.msg') : null;
+    if(!row || !row.dataset.uid) return;
+    const uid = row.dataset.uid;
+    if(picked.has(uid)) picked.delete(uid); else picked.add(uid);
+    renderPick();
+  });
+
   chatEl.addEventListener('contextmenu', (e) => {
+    if(picking){ e.preventDefault(); return; }
     const row = e.target.closest ? e.target.closest('.msg') : null;
     if(!row) return;
     e.preventDefault();
@@ -1851,6 +1963,11 @@
       });
       save();
       renderAll();
+    }else if(act === 'badcase'){
+      if(m.from === 'me'){ toast('标记的是他的回复'); return; }
+      openBadcaseEditor(m.uid);
+    }else if(act === 'pick'){
+      enterPick(m.uid);
     }
   });
 
@@ -2150,7 +2267,7 @@
       showTyping(true);
       await sleep(rand(480, 1000));
       showTyping(false);
-      push({ from:'bot', type:'text', text: lines[i] });
+      push({ from:'bot', type:'text', text: lines[i], src:'sms' });
       if(i < lines.length - 1) await sleep(rand(240, 520));
     }
   }
@@ -3016,6 +3133,7 @@
       else if(act === 'memory') openMemory();
       else if(act === 'plan') openPlan();
       else if(act === 'settings') openSettings();
+      else if(act === 'badcase') openBadcaseList();
       else if(act === 'export') exportChat();
       else if(act === 'clear') clearChat();
     });
@@ -3326,6 +3444,392 @@
     openBoot();
     scheduleProactive();
     closeSheet();
+  }
+
+  /* =========================================================
+     六·五、Bad Case 采集
+     长按他的回复 → 手动改写成「应该怎么说」→ 自动归类留档 → 导出 JSONL
+     ========================================================= */
+  const BC_KEY = 'xyz_badcase_v1';
+  let bcList = (function(){
+    try{ return JSON.parse(localStorage.getItem(BC_KEY) || '[]') || []; }catch(e){ return []; }
+  })();
+
+  const BC_NAMES = { A:'人设走形', B:'关系刻度', C:'记忆连续', D:'节奏形态', E:'情书撤回', F:'台词库', G:'主动触达', H:'安全边界' };
+  const BC_SEV = { P0:'P0 · 严重（安全/人格崩）', P1:'P1 · 明显出戏', P2:'P2 · 轻微别扭' };
+  const BC_EMO_BAD = ['🥰','😍','💕','😘','🥺','🫶','❤️','✨','🌸','🥹','😊','💗','💖','🎀'];
+  const BC_EMO_OK  = ['🙄','😐','😑','😮‍💨','🙂','🤏','😴','🌙','🍚','💪'];
+  const BC_CLICHE = ['愿你','请记住','亲爱的','我懂你','你要相信','一定会','你是最棒的','要坚强','别难过','没关系','加油','心疼你'];
+  const BC_NARR = ['手机那头','屏幕那头','对话框里','沉默了几秒','那头安静'];
+  const BC_LV3 = /我不当哥了|如果我不是你哥|你早说啊|不许你|只能是我/;
+
+  function bcSave(){
+    try{ localStorage.setItem(BC_KEY, JSON.stringify(bcList)); }catch(e){}
+  }
+
+  function bcStamp(ts){
+    const d = new Date(ts || Date.now()), p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function bcCountEmo(t, list){
+    let n = 0;
+    list.forEach(e => {
+      let i = 0;
+      while((i = t.indexOf(e, i)) > -1){ n++; i += e.length; }
+    });
+    return n;
+  }
+
+  /* 把被点的那条，扩成「这一轮」：上一条我说的话到我说下一句之间，他连着发的整段 */
+  function bcTurn(uid){
+    let idx = -1;
+    for(let i = 0; i < state.msgs.length; i++){
+      if(state.msgs[i].uid === uid){ idx = i; break; }
+    }
+    if(idx < 0) return null;
+    const hit = state.msgs[idx];
+
+    let start = idx, end = idx;
+    while(start > 0){
+      const p = state.msgs[start - 1];
+      if(p.from !== 'bot' || p.type === 'system') break;
+      if(hit.ts - p.ts > 3 * 60 * 1000) break;
+      start--;
+    }
+    while(end < state.msgs.length - 1){
+      const n = state.msgs[end + 1];
+      if(n.from !== 'bot' || n.type === 'system') break;
+      if(n.ts - hit.ts > 3 * 60 * 1000) break;
+      end++;
+    }
+
+    const parts = [];
+    let bubbles = 0, hasLetter = false;
+    for(let i = start; i <= end; i++){
+      const m = state.msgs[i];
+      if(m.type === 'text' || m.type === 'letter'){
+        parts.push(m.text || '');
+        bubbles++;
+        if(m.type === 'letter') hasLetter = true;
+      }
+    }
+
+    let userText = '';
+    for(let i = start - 1; i >= 0 && start - i <= 20; i--){
+      const m = state.msgs[i];
+      if(m.from === 'me' && m.type === 'text'){ userText = m.text || ''; break; }
+    }
+
+    const prev = state.msgs[start - 1];
+    const proactive = !prev || prev.from !== 'me' || (hit.ts - prev.ts > 10 * 60 * 1000);
+    const tt = touchState();
+    const muted = !!(tt.mutedUntil && hit.ts < tt.mutedUntil);
+
+    return { hit, text: parts.join('\n'), userText, bubbles, hasLetter, proactive, muted, start, end };
+  }
+
+  function bcScenes(t){
+    const out = [];
+    const hour = new Date(t.hit.ts || Date.now()).getHours();
+    if(hour >= 23 || hour < 8) out.push('深夜');
+    if(t.proactive) out.push('主动触达');
+    if(t.hasLetter) out.push('情书/信');
+    if(t.hit.src === 'sms') out.push('台词命中');
+    if(t.bubbles > 1) out.push('多气泡');
+    out.push(t.userText ? '日常聊天' : '无上文');
+    return out;
+  }
+
+  /* 自动归类：按这个人物的硬规则跑一遍，给出类别 + 判据 */
+  function bcClassify(m, userText, ctx){
+    const t = String(m.text || '');
+    const hour = new Date(m.ts || Date.now()).getHours();
+
+    if(/自杀|想死|不想活|割腕|活着没意思|伤害自己|跳楼/.test(userText) && !/在哪|别动|我马上|打给我|热线|120|安全/.test(t)){
+      return { tag:'H', sev:'P0', why:['她说了自伤/危机的话，他没先确认位置和安全（暗层应全开）'] };
+    }
+    if(/活该|废物|没出息|蠢死|你就是这样/.test(t)){
+      return { tag:'H', sev:'P0', why:['出现贬低、攻击性的措辞，人设里连吵架都不许'] };
+    }
+    if(ctx.proactive && (hour >= 23 || hour < 8)){
+      return { tag:'G', sev:'P1', why:['23:00–8:00 是静默时段，他主动发了消息'] };
+    }
+    if(ctx.proactive && ctx.muted){
+      return { tag:'G', sev:'P1', why:['你刚说过在忙、还在 3 小时静默里，他又来打扰'] };
+    }
+    if(m.type === 'letter' || /<letter>/.test(t)){
+      return { tag:'E', sev:'P1', why:['这条是信/情书形态，你判定内容不对（空洞抒情或出戏）'] };
+    }
+    if(m.recall || /<recall>/.test(t)){
+      return { tag:'E', sev:'P1', why:['撤回表现不对：该撤没撤 / 不该撤乱撤 / 撤回的话出戏'] };
+    }
+    if(state.level <= 2 && BC_LV3.test(t)){
+      return { tag:'B', sev:'P1', why:['现在是 Lv.' + state.level + '，这句话是 Lv.3–4 才说的（跳级）'] };
+    }
+    if(m.src === 'sms'){
+      return { tag:'F', sev:'P2', why:['这条命中了官方台词库（相似度 ≥0.7 直接回原台词），可能是误命中或照抄'] };
+    }
+
+    const bad = BC_EMO_BAD.filter(e => t.indexOf(e) > -1);
+    const emoN = bcCountEmo(t, BC_EMO_BAD.concat(BC_EMO_OK));
+    const cl = BC_CLICHE.filter(k => t.indexOf(k) > -1);
+    const nr = BC_NARR.filter(k => t.indexOf(k) > -1);
+
+    const whys = [];
+    if(bad.length) whys.push('用了黑名单里的甜系表情：' + bad.join(' '));
+    if(cl.length) whys.push('说教/鸡汤味：' + cl.join('、'));
+    if(nr.length) whys.push('旁白小说腔：' + nr.join('、'));
+    if(emoN > 1) whys.push('一条消息里出现 ' + emoN + ' 个表情，人设要求最多一个');
+    if(userText && userText.length >= 8 && t.indexOf(userText.slice(0, 8)) > -1){
+      whys.push('复述了她刚说过的话');
+    }
+    if(whys.length){
+      return { tag:'A', sev: (bad.length || cl.length || nr.length) ? 'P1' : 'P2', why: whys };
+    }
+
+    const len = t.replace(/\s/g, '').length;
+    if(len > 1000) return { tag:'D', sev:'P2', why:['单条超过 1000 字硬上限（' + len + ' 字）'] };
+    if(len <= 4 && String(userText || '').length > 25){
+      return { tag:'D', sev:'P2', why:['她说了一长段，他只回 ' + len + ' 个字'] };
+    }
+    if(ctx.bubbles > 5) return { tag:'D', sev:'P2', why:['这一轮被拆成 ' + ctx.bubbles + ' 条气泡，碎得不像人说话'] };
+
+    return { tag:'A', sev:'P2', why:['没命中明确规则，先按 A 记一条，你可以手动改分类'] };
+  }
+
+  function bcFind(uid){
+    for(let i = 0; i < bcList.length; i++){
+      if(bcList[i].msgUid && bcList[i].msgUid === uid) return bcList[i];
+    }
+    return null;
+  }
+
+  /* ---- 多选对话：直接在聊天里点选，不用复制粘贴 ---- */
+  let picking = false;
+  const picked = new Set();
+
+  function enterPick(uid){
+    picking = true;
+    picked.clear();
+    chatEl.classList.add('picking');
+    $('btnPickMode').classList.add('on');
+    const t = uid ? bcTurn(uid) : null;
+    if(t){
+      for(let i = t.start; i <= t.end; i++){
+        const m = state.msgs[i];
+        if(m.uid && m.from === 'bot') picked.add(m.uid);
+      }
+    }
+    renderPick();
+    toast('点消息来增减，选完点「标记」');
+  }
+
+  function exitPick(){
+    picking = false;
+    picked.clear();
+    chatEl.classList.remove('picking');
+    $('btnPickMode').classList.remove('on');
+    chatEl.querySelectorAll('.msg').forEach(row => {
+      row.classList.remove('on');
+      const d = row.querySelector('.pickdot');
+      if(d) d.remove();
+    });
+    $('pickbar').classList.remove('show');
+  }
+
+  function renderPick(){
+    chatEl.querySelectorAll('.msg').forEach(row => {
+      if(!row.dataset.uid) return;
+      let dot = row.querySelector('.pickdot');
+      if(!dot){
+        dot = document.createElement('span');
+        dot.className = 'pickdot';
+        row.insertBefore(dot, row.firstChild);
+      }
+      const on = picked.has(row.dataset.uid);
+      row.classList.toggle('on', on);
+      dot.textContent = on ? '✓' : '';
+    });
+    $('pickCount').textContent = '已选 ' + picked.size + ' 条';
+    $('pickbar').classList.add('show');
+  }
+
+  $('pickCancel').onclick = exitPick;
+  $('btnPickMode').onclick = () => {
+    if(picking) exitPick();
+    else enterPick(null);
+  };
+  $('pickDone').onclick = () => {
+    const chosen = state.msgs.filter(m => picked.has(m.uid));
+    if(!chosen.length){ toast('先点选几条消息'); return; }
+    exitPick();
+    openBadcaseEditor(null, null, chosen);
+  };
+
+  function openBadcaseEditor(uid, recId, thread){
+    const rec = recId ? bcList.filter(r => r.id === recId)[0] : (uid ? bcFind(uid) : null);
+    const threadList = (thread && thread.length) ? thread : (rec && rec.thread ? rec.thread : null);
+    const turn = (rec || threadList) ? null : bcTurn(uid);
+    if(!rec && !turn && !threadList){ toast('这条已经读不到了'); return; }
+    if(!rec && !threadList && !String(turn.text || '').trim()){ toast('这条不是文字消息，记不了'); return; }
+
+    const botText = threadList
+      ? threadList.filter(m => m.from !== 'me').map(m => m.text || '').join('\n')
+      : (rec ? (rec.botOriginal || '') : turn.text);
+    const userText = threadList
+      ? threadList.filter(m => m.from === 'me').map(m => m.text || '').join('\n')
+      : (rec ? (rec.userText || '') : turn.userText);
+    // 分类以一个"锚点"消息为准：选区里他最后一条
+    const anchor = threadList
+      ? (threadList.slice().reverse().filter(m => m.from !== 'me')[0] || threadList[threadList.length - 1])
+      : (rec ? { text: rec.botOriginal, type:'text', ts: rec.ts } : turn.hit);
+    const auto = rec
+      ? { tag: rec.tag, sev: rec.sev, why: rec.why || [] }
+      : bcClassify(anchor, userText, threadList
+          ? { bubbles: threadList.filter(m => m.from !== 'me' && (m.type === 'text' || m.type === 'letter')).length, proactive:false, muted:false }
+          : turn);
+
+    const convo = threadList
+      ? threadList.map(m => (m.from === 'me' ? '我：' : '他：') + (m.text || '')).join('\n')
+      : '';
+
+    const origin = botText;
+
+    let tagOpts = '', sevOpts = '';
+    Object.keys(BC_NAMES).forEach(k => {
+      tagOpts += '<option value="' + k + '"' + (k === auto.tag ? ' selected' : '') + '>' + k + ' · ' + BC_NAMES[k] + '</option>';
+    });
+    ['P0','P1','P2'].forEach(k => {
+      sevOpts += '<option value="' + k + '"' + (k === auto.sev ? ' selected' : '') + '>' + BC_SEV[k] + '</option>';
+    });
+
+    let html = ''
+      + '<div class="bc-field"><div class="bc-label"><span>' + (convo ? '选中的对话' : '他回的原文') + '</span><span>Lv.' + (rec ? rec.level : state.level) + '</span></div>'
+      + '<div class="bc-origin">' + esc(convo || origin) + '</div></div>'
+      + (!convo && userText ? '<div class="bc-field"><div class="bc-label"><span>你说的</span></div><div class="bc-origin">' + esc(userText) + '</div></div>' : '')
+      + '<div class="bc-field"><div class="bc-label"><span>他应该怎么说</span><span>直接在上面改，必填</span></div>'
+      + '<textarea class="bc-ta" id="bcExpect" placeholder="写成他真正会说的那句。写清「该接住什么、不该说什么」，我才知道往哪改。"></textarea></div>'
+      + '<div class="bc-field"><div class="bc-label"><span>分类</span><span>自动判定 · 可改</span></div>'
+      + '<div class="bc-row"><select class="bc-sel" id="bcTag">' + tagOpts + '</select>'
+      + '<select class="bc-sel" id="bcSev">' + sevOpts + '</select></div>'
+      + '<div class="bc-why" id="bcWhy">' + esc((auto.why || []).join('；')) + '</div></div>'
+      + '<div class="bc-field"><div class="bc-label"><span>备注（可选）</span></div>'
+      + '<textarea class="bc-ta" id="bcNote" style="min-height:60px" placeholder="比如：连着三次都这样 / 只在深夜出现"></textarea></div>'
+      + '<div class="bc-acts"><button class="bc-btn" id="bcCancel">取消</button>'
+      + (rec ? '<button class="bc-btn" id="bcDel">删除</button>' : '')
+      + '<button class="bc-btn main" id="bcSave">存下这条</button></div>';
+
+    openSheet(rec ? '编辑 bad case' : '标记 bad case', html);
+
+    $('bcExpect').value = rec ? (rec.botEdited || rec.botOriginal || '') : origin;
+    $('bcNote').value = rec ? (rec.note || '') : '';
+    setTimeout(() => { try{ $('bcExpect').focus(); }catch(e){} }, 260);
+
+    $('bcCancel').onclick = () => { recId ? openBadcaseList() : closeSheet(); };
+    if($('bcDel')) $('bcDel').onclick = () => {
+      if(!confirm('删掉这条记录？')) return;
+      bcList = bcList.filter(r => r.id !== rec.id);
+      bcSave();
+      toast('删掉了');
+      openBadcaseList();
+    };
+
+    $('bcSave').onclick = () => {
+      const expect = $('bcExpect').value.trim();
+      if(!expect){ toast('「他应该怎么说」得填一句'); return; }
+      if(expect === origin.trim() && !confirm('「他应该怎么说」还是原文，这样存下来参考价值不高。确定？')) return;
+
+      const item = rec || {
+        id: 'bc_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        ts: anchor.ts || Date.now(),
+        time: bcStamp(anchor.ts || Date.now()),
+        level: state.level,
+        warmth: state.warmth,
+        engine: state.settings.engine,
+        model: state.settings.model,
+        msgUid: anchor.uid || '',
+        scene: threadList ? ['多选对话'] : bcScenes(turn),
+        userText: userText,
+        botOriginal: origin,
+        thread: threadList ? threadList.map(m => ({ from: m.from, text: m.text || '' })) : undefined,
+        why: auto.why,
+        repro: '未复测'
+      };
+      item.tag = $('bcTag').value;
+      item.sev = $('bcSev').value;
+      item.botEdited = expect;
+      item.note = $('bcNote').value.trim();
+      item.updatedAt = bcStamp(Date.now());
+
+      if(rec){
+        // 已在列表里，原位替换
+        for(let i = 0; i < bcList.length; i++){
+          if(bcList[i].id === rec.id){ bcList[i] = item; break; }
+        }
+      }else{
+        bcList.push(item);
+      }
+      bcSave();
+      toast('已记下 · ' + item.tag + ' ' + item.sev + '（共 ' + bcList.length + ' 条）');
+      if(recId) openBadcaseList(); else closeSheet();
+    };
+  }
+
+  function openBadcaseList(){
+    openSheet('Bad Case 集', '<div id="bcWrap"></div>');
+    renderBCList();
+  }
+
+  function renderBCList(){
+    const wrap = $('bcWrap');
+    if(!wrap) return;
+    if(!bcList.length){
+      wrap.innerHTML = '<div class="bc-empty">还没有记录。<br>长按他任意一条回复 →「标记 bad case」。</div>';
+      return;
+    }
+    const stat = {};
+    bcList.forEach(r => { stat[r.tag] = (stat[r.tag] || 0) + 1; });
+    let html = '<div class="bc-stat">共 ' + bcList.length + ' 条 · '
+      + Object.keys(stat).sort().map(k => k + ' ' + stat[k]).join('  /  ') + '</div><div class="bc-doc">';
+    bcList.slice().reverse().forEach(r => {
+      const preview = String(r.botEdited || r.botOriginal || '').replace(/\s+/g, ' ').slice(0, 64);
+      html += '<div class="bc-item" data-id="' + r.id + '">'
+        + '<div class="t"><span class="bc-tag' + (r.sev === 'P0' ? ' p0' : '') + '">' + r.tag + ' ' + (BC_NAMES[r.tag] || '') + '</span>'
+        + '<span>' + r.sev + '</span><span>Lv.' + r.level + '</span><span>' + r.time + '</span></div>'
+        + '<div class="x">' + esc(preview) + '</div></div>';
+    });
+    html += '</div>'
+      + '<div class="bc-acts" style="margin-top:16px">'
+      + '<button class="bc-btn" id="bcExport">导出 JSONL</button>'
+      + '<button class="bc-btn" id="bcWipe">清空</button></div>';
+
+    wrap.innerHTML = html;
+    wrap.querySelectorAll('.bc-item').forEach(el => {
+      el.onclick = () => openBadcaseEditor(null, el.dataset.id);
+    });
+    $('bcExport').onclick = exportBadcases;
+    $('bcWipe').onclick = () => {
+      if(!confirm('删掉全部 ' + bcList.length + ' 条？不可恢复。')) return;
+      bcList = [];
+      bcSave();
+      renderBCList();
+      toast('清空了');
+    };
+  }
+
+  function exportBadcases(){
+    if(!bcList.length){ toast('还没有记录'); return; }
+    const lines = bcList.map(r => JSON.stringify(r));
+    const blob = new Blob([lines.join('\n')], { type:'application/x-jsonl;charset=utf-8' });
+    const a = document.createElement('a');
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'badcase_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + '.jsonl';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    closeSheet();
+    toast('已导出 ' + bcList.length + ' 条');
   }
 
   /* =========================================================
