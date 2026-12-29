@@ -764,24 +764,27 @@
   .ctxmenu{
     position: absolute;
     display: none;
-    min-width: 96px;
-    background: #2B2B2B;
-    border-radius: 7px;
-    padding: 4px;
+    min-width: 132px;
+    background: #fff;
+    border: .5px solid rgba(0,0,0,.08);
+    border-radius: 10px;
+    padding: 5px;
     z-index: 55;
-    box-shadow: 0 6px 20px rgba(0,0,0,.35);
+    box-shadow: 0 10px 30px rgba(0,0,0,.12), 0 2px 6px rgba(0,0,0,.05);
     animation: pop .14s ease-out both;
   }
   .ctxmenu.show{ display: block; }
   .ctxmenu button{
     display: block; width: 100%;
     border: 0; background: transparent;
-    color: #EDEDED; font-family: var(--font-wx);
+    color: #191919; font-family: var(--font-wx);
     font-size: 13.5px; text-align: left;
-    padding: 9px 12px; border-radius: 5px; cursor: pointer;
+    padding: 9px 12px; border-radius: 6px; cursor: pointer;
+    transition: background .12s;
   }
-  .ctxmenu button:hover{ background: rgba(255,255,255,.12); }
-  .ctxmenu button[disabled]{ color: #6E6E6E; cursor: default; }
+  .ctxmenu button:hover{ background: #F4F5F7; }
+  .ctxmenu button[disabled]{ color: #C2C2C2; cursor: default; }
+  .ctxmenu button[disabled]:hover{ background: transparent; }
 
   .emoji-head{
     display: flex; align-items: center; justify-content: space-between;
