@@ -4,3 +4,7 @@ __pycache__/
 .screenshots/
 .DS_Store
 Thumbs.db
+
+# 本地私人数据：不推公开仓库
+vault/
+tools/
